@@ -314,7 +314,7 @@ function renderDetail() {
         </div>
         <div class="detail-actions">
           <div class="lang-toggle" id="langToggle">
-            <button type="button" data-lang="ko" class="${promptLang === 'ko' ? 'active' : ''}">KO</button>
+            <button type="button" data-lang="ko" class="${promptLang === 'ko' ? 'active' : ''}">KR</button>
             <button type="button" data-lang="en" class="${promptLang === 'en' ? 'active' : ''}">EN</button>
           </div>
           <button id="analyzeBtn" ${hasPrompt ? '' : 'class="primary"'}>${hasPrompt ? 'Re-analyze' : 'Analyze'}</button>

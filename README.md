@@ -40,7 +40,7 @@ Once the terminal prints `Serving ... at http://localhost:5173`, open `http://lo
 
 1. Drag an image into the dropzone at the top-left, or click it to pick a file.
 2. Analysis starts automatically; once it finishes you'll get a prompt broken out by Mood/Color/Subject-Form/Texture/Composition/Camera, plus a short auto-generated title and category.
-3. Use the KO/EN toggle next to the Analyze button to choose whether the prompt is written in Korean or English.
+3. Use the KR/EN toggle next to the Analyze button to choose whether the prompt is written in Korean or English.
 4. Pick individual fields from different images into the Mix tray at the bottom, then hit "Copy mix" to copy them all at once and paste into your image generator of choice.
 
 ## Notes
