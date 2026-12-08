@@ -1,4 +1,4 @@
-# Prompt Extractor
+# Visual Assistant
 
 레퍼런스 이미지를 올리면 그 사진을 다시 그릴 수 있도록, 무드·색상·피사체/형태·질감·구도·카메라 항목으로 나눠서 상세한 한글 이미지 생성 프롬프트를 뽑아주는 도구입니다.
 
@@ -27,7 +27,7 @@
 
 ```bash
 git clone <이 저장소 URL>
-cd prompt-extractor
+cd visual_assistant
 node .claude/server.js
 ```
 
