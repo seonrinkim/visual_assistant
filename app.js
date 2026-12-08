@@ -1,20 +1,21 @@
 const STORAGE_KEY = 'promptExtractor.library';
+const LANG_KEY = 'promptExtractor.lang';
 
 const CATEGORY_LABELS = [
-  { key: 'mood', label: '무드' },
-  { key: 'color', label: '색상' },
-  { key: 'shape', label: '피사체·형태' },
-  { key: 'texture', label: '질감' },
-  { key: 'composition', label: '구도' },
-  { key: 'camera', label: '카메라' },
+  { key: 'mood', label: 'Mood' },
+  { key: 'color', label: 'Color' },
+  { key: 'shape', label: 'Subject/Form' },
+  { key: 'texture', label: 'Texture' },
+  { key: 'composition', label: 'Composition' },
+  { key: 'camera', label: 'Camera' },
 ];
 
 let library = loadLibrary();
-let activeTab = 'photo';
 let selectedId = library[0] ? library[0].id : null;
 let filters = { color: 'all', light: 'all', angle: 'all', mood: 'all' };
 let viewMode = 'categories'; // 'categories' | 'all' | 'list'
 let mixItems = [];
+let promptLang = localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'ko';
 
 const galleryEl = document.getElementById('gallery');
 const detailEl = document.getElementById('detail');
@@ -76,7 +77,6 @@ function todayISO() {
 function addImage(src, title) {
   const item = {
     id: uid(),
-    type: activeTab,
     title: title || 'Untitled',
     dateAdded: todayISO(),
     src,
@@ -105,7 +105,7 @@ function addImageFromFile(file) {
       if (!res.ok) throw new Error(data.error || 'upload failed');
       addImage(data.path, title);
     } catch (err) {
-      alert('이미지 업로드에 실패했어요: ' + err.message);
+      alert('Image upload failed: ' + err.message);
     }
   };
   reader.readAsDataURL(file);
@@ -157,17 +157,6 @@ document.addEventListener('paste', e => {
   }
 });
 
-// ---------- tabs ----------
-
-document.querySelectorAll('.tab').forEach(tab => {
-  tab.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    tab.classList.add('active');
-    activeTab = tab.dataset.type;
-    renderGallery();
-  });
-});
-
 // ---------- filters ----------
 
 document.querySelectorAll('.filter-group').forEach(group => {
@@ -196,7 +185,6 @@ searchInput.addEventListener('input', renderGallery);
 function visibleItems() {
   const q = searchInput.value.trim().toLowerCase();
   return library.filter(item => {
-    if (item.type !== activeTab) return false;
     if (q && !item.title.toLowerCase().includes(q)) return false;
     for (const key of ['color', 'light', 'angle', 'mood']) {
       if (filters[key] !== 'all' && item.tags[key] !== filters[key]) return false;
@@ -224,14 +212,14 @@ function renderGallery() {
   galleryEl.innerHTML = '';
   galleryEl.className = 'gallery' + (viewMode === 'list' ? ' list' : '');
   if (!items.length) {
-    galleryEl.innerHTML = '<div class="gallery-empty">이미지가 없습니다. 위 영역에 드롭해보세요.</div>';
+    galleryEl.innerHTML = '<div class="gallery-empty">No images yet. Drop one above.</div>';
     return;
   }
 
   if (viewMode === 'categories') {
     const groups = new Map();
     items.forEach(item => {
-      const key = item.category || '미분류';
+      const key = item.category || 'Uncategorized';
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(item);
     });
@@ -259,12 +247,12 @@ function renderGallery() {
 async function analyzeImage(item, btn) {
   const original = btn.textContent;
   btn.disabled = true;
-  btn.textContent = '분석 중...';
+  btn.textContent = 'Analyzing...';
   try {
     const res = await fetch('/api/analyze', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image: item.src }),
+      body: JSON.stringify({ image: item.src, lang: promptLang }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'analyze failed');
@@ -278,7 +266,7 @@ async function analyzeImage(item, btn) {
   } catch (err) {
     btn.disabled = false;
     btn.textContent = original;
-    alert('분석에 실패했어요: ' + err.message);
+    alert('Analysis failed: ' + err.message);
   }
 }
 
@@ -295,7 +283,7 @@ function fullPromptText(item) {
 function renderDetail() {
   const item = library.find(i => i.id === selectedId);
   if (!item) {
-    detailEl.innerHTML = '<div class="empty-state">이미지를 추가하거나 왼쪽 갤러리에서 선택하세요</div>';
+    detailEl.innerHTML = '<div class="empty-state">Add an image, or select one from the gallery on the left</div>';
     return;
   }
 
@@ -312,7 +300,7 @@ function renderDetail() {
             <button data-action="copy" data-key="${c.key}" ${text ? '' : 'disabled'}>Copy</button>
           </div>
         </div>
-        <div class="prompt-block-text ${text ? '' : 'pending'}">${text || '아직 분석되지 않음'}</div>
+        <div class="prompt-block-text ${text ? '' : 'pending'}">${text || 'Not analyzed yet'}</div>
       </div>`;
   }).join('');
 
@@ -325,6 +313,10 @@ function renderDetail() {
           <div class="detail-date">${item.dateAdded}</div>
         </div>
         <div class="detail-actions">
+          <div class="lang-toggle" id="langToggle">
+            <button type="button" data-lang="ko" class="${promptLang === 'ko' ? 'active' : ''}">KO</button>
+            <button type="button" data-lang="en" class="${promptLang === 'en' ? 'active' : ''}">EN</button>
+          </div>
           <button id="analyzeBtn" ${hasPrompt ? '' : 'class="primary"'}>${hasPrompt ? 'Re-analyze' : 'Analyze'}</button>
           <button id="copyAllBtn" ${hasPrompt ? '' : 'disabled'}>Copy all</button>
           <button id="deleteBtn">Delete</button>
@@ -335,8 +327,15 @@ function renderDetail() {
 
   document.getElementById('analyzeBtn').addEventListener('click', e => analyzeImage(item, e.currentTarget));
   document.getElementById('copyAllBtn')?.addEventListener('click', () => copyText(fullPromptText(item)));
+  document.querySelectorAll('#langToggle button').forEach(btn =>
+    btn.addEventListener('click', () => {
+      promptLang = btn.dataset.lang;
+      localStorage.setItem(LANG_KEY, promptLang);
+      renderDetail();
+    })
+  );
   document.getElementById('deleteBtn').addEventListener('click', () => {
-    if (!confirm('이 이미지를 삭제할까요?')) return;
+    if (!confirm('Delete this image?')) return;
     library = library.filter(i => i.id !== item.id);
     saveLibrary();
     selectedId = library[0] ? library[0].id : null;

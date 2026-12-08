@@ -1,48 +1,49 @@
 # Visual Assistant
 
-레퍼런스 이미지를 올리면 그 사진을 다시 그릴 수 있도록, 무드·색상·피사체/형태·질감·구도·카메라 항목으로 나눠서 상세한 한글 이미지 생성 프롬프트를 뽑아주는 도구입니다.
+Upload a reference image and get back a detailed, reproducible image-generation prompt, broken out by Mood / Color / Subject-Form / Texture / Composition / Camera — enough to recreate the image with another AI image generator.
 
-빌드 과정이 없는 순수 HTML/CSS/JS 프런트엔드 + Node.js 내장 모듈만 쓰는 백엔드로 되어 있고, 이미지 분석은 **이미 컴퓨터에 설치된 Claude Code CLI(`claude`)를 그대로 호출**해서 처리합니다. 즉 Claude Pro/Max 등 본인이 이미 구독 중인 요금제의 사용량만 쓰고, 별도의 API 키나 추가 과금이 들어가지 않습니다.
+It's a build-free plain HTML/CSS/JS frontend plus a zero-dependency Node.js backend. Image analysis is done by **calling the Claude Code CLI already installed on your machine**, so it uses the usage quota of whatever Claude plan (Pro/Max, etc.) you're already subscribed to — no separate API key, no extra billing.
 
-모든 것이 **각자 자신의 컴퓨터에서** 로컬 서버로 돌아갑니다. 업로드한 이미지는 로컬 디스크(`.data/images`, git에는 올라가지 않음)에 저장되고, 분석 결과·라이브러리 목록은 자신의 브라우저 `localStorage`에 저장됩니다. 어디로도 전송되지 않고 전부 본인 컴퓨터/브라우저에만 남습니다.
+Everything runs as a local server **on your own computer**. Uploaded images are stored on your local disk (`.data/images`, not committed to git), and analysis results / the image library are stored in your own browser's `localStorage`. Nothing is sent anywhere else — it all stays on your machine and in your browser.
 
-## 요구사항
+## Requirements
 
-- [Node.js](https://nodejs.org) (내장 모듈만 사용, 추가 npm 설치 없음)
-- [Claude Code CLI](https://claude.com/claude-code) 설치 후 로그인되어 있어야 함 (`claude` 명령이 터미널에서 바로 실행되고, 로그인이 된 상태여야 합니다)
+- [Node.js](https://nodejs.org) (built-in modules only, no npm install needed)
+- [Claude Code CLI](https://claude.com/claude-code) installed and logged in (the `claude` command must run directly in your terminal and be authenticated)
 
-## Claude 연결 방법
+## Connecting to your own Claude
 
-이 도구는 서버가 내부적으로 `claude -p ...` 명령을 실행해서 이미지를 분석합니다. 따로 API 키를 입력하는 설정이 없고, **본인 터미널에서 `claude` CLI에 로그인되어 있으면 그 계정 그대로 사용**됩니다.
+This tool works by having the server run `claude -p ...` internally to analyze each image. There's no API key field anywhere — it simply uses **whichever account you're logged into on the `claude` CLI** in your own terminal.
 
-1. Claude Code가 설치되어 있지 않다면 먼저 설치합니다: https://claude.com/claude-code
-2. 터미널에서 로그인 여부 확인:
+1. If you don't have Claude Code installed yet, install it first: https://claude.com/claude-code
+2. Check whether you're logged in:
    ```bash
    claude -p "hello"
    ```
-   정상적으로 응답이 오면 이미 로그인된 상태입니다. 로그인 안내가 뜨면 화면의 안내를 따라 로그인하세요.
-3. 로그인이 끝나면 이 도구를 실행했을 때 자동으로 그 로그인 세션을 사용합니다. 따로 설정할 게 없습니다.
+   If you get a normal response, you're already logged in. If it prompts you to log in, just follow the on-screen instructions.
+3. Once you're logged in, running this tool automatically uses that same login session — there's nothing else to configure.
 
-## 설치 및 실행
+## Install & run
 
 ```bash
-git clone <이 저장소 URL>
+git clone <this repo's URL>
 cd visual_assistant
 node .claude/server.js
 ```
 
-터미널에 `Serving ... at http://localhost:5173` 가 뜨면 브라우저에서 `http://localhost:5173` 을 열면 됩니다.
+Once the terminal prints `Serving ... at http://localhost:5173`, open `http://localhost:5173` in your browser.
 
-- 포트를 바꾸려면: `PORT=5180 node .claude/server.js`
-- 분석에 쓰는 모델을 바꾸려면: `ANALYZE_MODEL=haiku node .claude/server.js` (기본값은 `sonnet`이며, 복잡한 사진일수록 품질이 좋지만 사용량을 더 씁니다. 사용량을 줄이고 싶으면 `haiku`로 낮출 수 있습니다.)
+- To change the port: `PORT=5180 node .claude/server.js`
+- To change the model used for analysis: `ANALYZE_MODEL=haiku node .claude/server.js` (defaults to `sonnet`, which is more accurate on complex images but uses more usage. Switch to `haiku` to cut usage.)
 
-## 사용 방법
+## How to use
 
-1. 왼쪽 상단 드롭존에 이미지를 끌어다 놓거나 클릭해서 업로드합니다.
-2. 자동으로 분석이 시작되고, 완료되면 무드/색상/피사체·형태/질감/구도/카메라별 프롬프트와 짧은 제목·카테고리가 붙습니다.
-3. 여러 이미지에서 원하는 항목만 골라 하단 Mix 트레이에 모은 뒤 "Copy mix"로 한 번에 복사해서 이미지 생성 도구에 붙여 넣을 수 있습니다.
+1. Drag an image into the dropzone at the top-left, or click it to pick a file.
+2. Analysis starts automatically; once it finishes you'll get a prompt broken out by Mood/Color/Subject-Form/Texture/Composition/Camera, plus a short auto-generated title and category.
+3. Use the KO/EN toggle next to the Analyze button to choose whether the prompt is written in Korean or English.
+4. Pick individual fields from different images into the Mix tray at the bottom, then hit "Copy mix" to copy them all at once and paste into your image generator of choice.
 
-## 참고
+## Notes
 
-- 분석은 이미지 한 장당 1분~2분 이상 걸릴 수 있습니다(모델이 실제 픽셀을 다시 확인하도록 시킬수록 정확하지만 느려집니다).
-- 같은 이미지라도 모델 특성상 분석 결과가 조금씩 달라질 수 있습니다(LLM의 비결정성).
+- Analysis can take a minute or two per image (the more it's told to double-check actual pixels instead of guessing, the slower but more accurate it is).
+- Results can vary slightly between runs of the same image, since that's inherent to how the underlying model works (LLM non-determinism).

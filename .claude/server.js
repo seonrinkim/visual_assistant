@@ -65,26 +65,27 @@ const RESULT_SCHEMA = {
 // directory rather than the project root.
 const CLAUDE_CWD = path.join(os.tmpdir(), 'prompt-extractor-claude-cwd');
 
-function buildPrompt(imagePath) {
+function buildPrompt(imagePath, lang) {
+  const languageName = lang === 'en' ? 'English' : 'Korean';
   return `Read the image file at ${imagePath}.
 
 You are extracting a precise, reproducible image-generation prompt from this reference image — written so that another AI image generator (Midjourney / ChatGPT image / Higgsfield) could recreate something visually close to it from your TEXT ALONE, without ever seeing the image itself. That is the test: concrete, literal visual facts, not mood-board poetry. Avoid vague filler words like "느낌", "분위기가 있다" with nothing concrete behind them — every sentence should name specific, usable visual facts.
 
 CRITICAL — the single most common failure mode: omitting WHAT is literally in the image. If you only describe abstract qualities (mood, palette, balance) and never name the actual subjects, a generator reading your text has no idea what to draw and will invent something unrelated. Before anything else, identify and name every distinct, visually significant subject/object/character in the frame — if there are several (e.g. multiple different animals, objects, or figures), name and briefly describe EACH one individually; do not compress a multi-subject scene into one vague sentence. Only after the subjects are named should you describe mood, color, texture, composition and camera.
 
-CRITICAL — do not misclassify what KIND of thing a subject is. Look carefully at whether something is a free-standing object/sculpture, a 2D illustration, or a mask/costume/prop WORN OR HELD BY A PERSON (look for a human body, limbs, hands, clothing/robes, or a visible photo of a person — these mean it's worn, not a statue). Getting this wrong (e.g. calling a worn mask a "sculpture") makes a generator render it as a disconnected floating object instead of a person in costume, which is a bigger error than getting a color wrong. If you are not fully certain what a specific animal/object is, describe it by its concrete visible features (shape, color, pattern, texture) alongside your best-guess label rather than confidently asserting a specific wrong identity — e.g. "녹색의 뿔 달린 동물 머리 가면(소 또는 염소로 보임)" rather than just guessing "개구리".
+CRITICAL — do not misclassify what KIND of thing a subject is. Look carefully at whether something is a free-standing object/sculpture, a 2D illustration, or a mask/costume/prop WORN OR HELD BY A PERSON (look for a human body, limbs, hands, clothing/robes, or a visible photo of a person — these mean it's worn, not a statue). Getting this wrong (e.g. calling a worn mask a "sculpture") makes a generator render it as a disconnected floating object instead of a person in costume, which is a bigger error than getting a color wrong. If you are not fully certain what a specific animal/object is, describe it by its concrete visible features (shape, color, pattern, texture) alongside your best-guess label rather than confidently asserting a specific wrong identity — e.g. describing it as "a green horned animal-head mask (looks like a cow or goat)" rather than confidently guessing "frog".
 
 CRITICAL — do not autocomplete toward a familiar visual cliché. When a scene resembles a well-known trope (sci-fi alien, superhero, classic fashion-editorial studio shot, etc.), that recognition bias is exactly what makes models silently substitute the stock version of that trope for what is actually drawn — e.g. reporting "black eyes" on a creature that actually has red eyes because "aliens have black eyes", or "skin-tight latex suit" on a costume that is actually bulky and ruffled because "alien suits are tight latex", or a plain studio wall when the actual background is an outdoor set. Before finalizing each attribute (every color, every texture, every garment's fit/length), re-check it against the image rather than against what that kind of subject usually looks like. Specifically, always verify and state explicitly: (a) each eye/distinctive-feature's actual color, (b) whether each garment/suit is tight-fitted, loose, or voluminous/ruffled/textured (never assume "smooth and tight" by default), (c) each garment's length (ankle/floor-length, knee-length, above-knee, etc.) and silhouette (fitted column, A-line, slit, etc.), and (d) whether the setting is indoors/studio or outdoors, and what the ground/floor and backdrop actually are (sand, concrete, fabric backdrop, architecture, sky visible, etc.) — do not default to a plain wall if there's any sign of an outdoor or built environment.
 
-Respond with one JSON object only, matching the given schema. Each field is Korean text packed with concrete detail — 1-2 dense sentences for a simple single-subject image, but as many sentences/clauses as needed to name every subject when the scene has several (do not drop any):
+Respond with one JSON object only, matching the given schema. Each field is ${languageName} text packed with concrete detail — 1-2 dense sentences for a simple single-subject image, but as many sentences/clauses as needed to name every subject when the scene has several (do not drop any):
 - prompt.shape: FIRST, literally name and enumerate every distinct subject/object/character visible, including any near the frame edges — what each one actually is (specific animal/object/person/character, and whether it's worn/held by a person vs. a standalone object, not just "a shape"), its form/pose, and roughly where it sits relative to the others (left/right/center/foreground/background). For any person, state each garment's exact length and fit (see cliché-check above). This field is the literal content manifest of the image — treat leaving something out as an error.
-- prompt.mood: the atmosphere/emotional tone, grounded in specific visual cues that produce it (lighting quality, color temperature, time-of-day, contrast level) — not just an adjective. Check the light source(s) carefully: if cast shadows (on walls/ground) are hard-edged and directional like sunlight, BUT the subjects' faces/fronts are flatly and evenly bright with little shading falloff across curved surfaces (skin, round masks, draped fabric), that combination means an on-camera or fill flash was used together with the ambient light, not sunlight alone — say so explicitly (e.g. "강한 햇빛 아래 정면 플래시를 병용한 듯 인물 정면이 그림자 없이 평평하게 밝음") rather than attributing everything to "direct sunlight".
+- prompt.mood: the atmosphere/emotional tone, grounded in specific visual cues that produce it (lighting quality, color temperature, time-of-day, contrast level) — not just an adjective. Check the light source(s) carefully: if cast shadows (on walls/ground) are hard-edged and directional like sunlight, BUT the subjects' faces/fronts are flatly and evenly bright with little shading falloff across curved surfaces (skin, round masks, draped fabric), that combination means an on-camera or fill flash was used together with the ambient light, not sunlight alone — say so explicitly (e.g. describing it as strong sunlight combined with a frontal fill flash, since the subject's face/front is evenly lit with no shadow falloff) rather than attributing everything to "direct sunlight".
 - prompt.color: the exact palette — dominant color(s) and secondary color(s) by name, saturation level, contrast relationships, any color cast/tint/grading; if different subjects have distinct colors, attribute colors to each subject by name, including the actual observed color of eyes/distinctive features (do not default to a stereotype color).
 - prompt.texture: exact surface qualities per subject/material present — finish (matte/glossy/rough/smooth/soft/hard/metallic/inflatable-plastic/fabric/stone/skin, etc.), and explicitly whether each garment/surface is tight-fitted & smooth vs. loose/voluminous/ruffled/wrinkled — fine detail level, visible patterns or imperfections.
 - prompt.composition: the spatial layout of the named subjects relative to EACH OTHER and to the frame (who/what is left vs right, overlapping, in front of vs behind, centered vs off-center), plus the actual setting/background (indoor studio wall vs outdoor location, ground/floor material, any architectural or natural backdrop, sky if visible) and negative space.
 - prompt.camera: camera/lens characteristics, described like camera settings — shot type (close-up/macro/wide/portrait/full shot), camera angle and distance (eye-level/low-angle/high-angle/worm's-eye/top-down/overhead — call out extreme angles explicitly), depth of field (shallow with background blur, or deep with everything in focus), lens feel (wide-angle distortion, telephoto compression, or normal perspective).
 - tags: pick the single best-fitting enum value for each of color/light/angle/mood from the schema's enums (these are for filtering a photo library, so pick the closest match even if imperfect). For tags.light, pick "flash" when you detected the fill-flash-plus-sunlight combination described above, not just "hard".
-- title: a short Korean title for this image, 2-5 words, naming the main subject concretely (e.g. "가면 쓴 퍼레이드 공연자들", "꽃잎으로 덮인 다리") — this becomes the library thumbnail's label, so it must be specific enough to tell this image apart from others at a glance, not generic ("사진", "이미지" etc.).
+- title: a short ${languageName} title for this image, 2-5 words, naming the main subject concretely (e.g. "Masked parade performers", "Petal-covered bridge") — this becomes the library thumbnail's label, so it must be specific enough to tell this image apart from others at a glance, not generic ("photo", "image" etc.).
 - category: pick the single best-fitting enum value from the schema's enum list (${CATEGORY_OPTIONS.join(', ')}) — this groups the image library into sections, so pick the closest match even if imperfect.`;
 }
 
@@ -93,10 +94,10 @@ Respond with one JSON object only, matching the given schema. Each field is Kore
 // sculptures or inflatables). Override with ANALYZE_MODEL=haiku to cut usage.
 const ANALYZE_MODEL = process.env.ANALYZE_MODEL || 'sonnet';
 
-function runClaudeAnalysis(imagePath, imageDir) {
+function runClaudeAnalysis(imagePath, imageDir, lang) {
   return new Promise((resolve, reject) => {
     const args = [
-      '-p', buildPrompt(imagePath),
+      '-p', buildPrompt(imagePath, lang),
       '--model', ANALYZE_MODEL,
       '--effort', 'high',
       '--tools', 'Read',
@@ -193,12 +194,12 @@ async function handleAnalyze(req, res) {
   req.on('end', async () => {
     let dir, cleanup;
     try {
-      const { image } = JSON.parse(body);
+      const { image, lang } = JSON.parse(body);
       if (!image) throw new Error('missing image');
       const resolved = await resolveImagePath(image);
       dir = resolved.dir;
       cleanup = resolved.cleanup;
-      const result = await runClaudeAnalysis(resolved.filePath, resolved.dir);
+      const result = await runClaudeAnalysis(resolved.filePath, resolved.dir, lang === 'en' ? 'en' : 'ko');
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(result));
     } catch (err) {
